@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Project Teardown</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background-color: #000000; /* 网页背景纯黑 */
+        display: flex;
+        justify-content: center; /* 居中游戏画面 */
+        align-items: center;
+        overflow: hidden; /* 隐藏可能出现的滚动条 */
+      }
+      /* 给游戏画布加一个白色的细边框，方便你看清它到底在哪 */
+      canvas {
+        border: 1px solid #333333; 
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
