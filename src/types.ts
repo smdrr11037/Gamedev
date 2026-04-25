@@ -10,4 +10,4 @@ export interface LevelData {
     notes: NoteData[];
 }
 
-export type HitResult = 'PERFECT' | 'GOOD' | 'BAD' | 'MISS' | 'EMPTY';
+export type HitResult = 'PERFECT' | 'BAD_FAST' | 'BAD_LATE' | 'MISS' | 'EMPTY';

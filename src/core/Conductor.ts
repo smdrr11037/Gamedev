@@ -28,9 +28,8 @@ export class Conductor {
 
     // 判定窗口 (单位：拍) - 根据 120BPM 换算：0.1 拍 ≈ 50ms
     private windows = {
-        perfect: 0.1, // ±50ms
-        good: 0.2,    // ±100ms
-        bad: 0.35     // ±175ms
+        perfect: 0.25, // ±25ms
+        bad: 0.6      // ±75ms
     };
 
     public update(): { result: HitResult, note?: NoteData } | null {
@@ -57,23 +56,18 @@ export class Conductor {
         if (this.unjudgedNotes.length === 0) return { result: 'EMPTY' };
 
         const nextNote = this.unjudgedNotes[0];
-        const diff = Math.abs(this.currentBeat - nextNote.beat);
+        const diff = this.currentBeat - nextNote.beat; // 正数=late，负数=fast
+        const absDiff = Math.abs(diff);
 
-        // 按照从严到宽的顺序判定
-        let result: HitResult = 'EMPTY';
-
-        if (diff <= this.windows.perfect) {
-            result = 'PERFECT';
-        } else if (diff <= this.windows.good) {
-            result = 'GOOD';
-        } else if (diff <= this.windows.bad) {
-            result = 'BAD';
-        }
-
-        // 如果在任何有效判定区内，则消耗掉这个音符
-        if (result !== 'EMPTY') {
-            this.unjudgedNotes.shift(); // 核心：每个音符只能判定一次
-            return { result, note: nextNote };
+        // 判定逻辑
+        if (absDiff <= this.windows.perfect) {
+            this.unjudgedNotes.shift();
+            return { result: 'PERFECT', note: nextNote };
+        } else if (absDiff <= this.windows.bad) {
+            this.unjudgedNotes.shift();
+            // 根据 diff 判断是 fast 还是 late
+            const badResult = diff < 0 ? 'BAD_FAST' : 'BAD_LATE';
+            return { result: badResult, note: nextNote };
         }
 
         return { result: 'EMPTY' };
