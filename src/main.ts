@@ -8,7 +8,11 @@ const config: Phaser.Types.Core.GameConfig = {
     parent: 'app',
     backgroundColor: '#1a1a24',
     scene: GameScene,
-    pixelArt: false, 
+    pixelArt: true, // 启用像素艺术模式，避免插值模糊
+    scale: {
+        mode: Phaser.Scale.FIT,
+        autoCenter: Phaser.Scale.CENTER_BOTH
+    }
 };
 
 new Phaser.Game(config);
