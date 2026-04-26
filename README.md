@@ -23,6 +23,7 @@ The output will be located in `dist/index.html`.
 
 ## 🎮 Controls
 
+Esc to pause, space to start and play.
 
 ## 📜 License
 MIT - Created for Gamedev.js Jam 2026.

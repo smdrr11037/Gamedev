@@ -21,11 +21,14 @@ import missTexture from '../image/miss.png';
 import obstruction2Texture from '../image/obstruction2.png';
 
 export class GameScene extends Phaser.Scene {
+    private sparksEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
     private conductor!: Conductor;
     private audioCtx!: AudioContext;
     
     // UI 元素
-    private feedbackText!: Phaser.GameObjects.Text;
+    private feedbackContainer!: Phaser.GameObjects.Container;
+    private feedbackTextBottom!: Phaser.GameObjects.Text;
+    private feedbackTextTop!: Phaser.GameObjects.Text;
     
     // 封面和背景
     private coverImage!: Phaser.GameObjects.Image;
@@ -152,13 +155,59 @@ export class GameScene extends Phaser.Scene {
         this.obstructionImage.setVisible(false);
         this.obstruction2Image.setVisible(false);
 
+
+        // 1. 动态生成一个 8x8 的像素火花
+        const graphics = this.add.graphics();
+
+        // 画外圈（暗橙色）
+        graphics.fillStyle(0xff6600, 0.8);
+        graphics.fillRect(0, 0, 8, 8);
+
+        // 画内圈（亮黄色）
+        graphics.fillStyle(0xffcc00, 1);
+        graphics.fillRect(2, 2, 4, 4);
+
+        // 画核心（纯白色，体现极高温度）
+        graphics.fillStyle(0xffffff, 1);
+        graphics.fillRect(3, 3, 2, 2);
+
+        // 保存为 'spark' 纹理
+        graphics.generateTexture('spark', 8, 8);
+        graphics.destroy();
+
+        // 继续初始化你的其他逻辑...
+        this.initSparksEmitter();
         // --- UI 绘制 ---
         this.cameras.main.setBackgroundColor('#1a1a24');
         
-        this.feedbackText = this.add.text(400, 150, '', {
-            fontSize: '32px', fontFamily: 'Courier', color: '#ffffff', fontStyle: 'bold'
+        // 1. 底层文本：负责【外圈白色】粗描边
+        this.feedbackTextBottom = this.add.text(0, 0, '', {
+            fontSize: '32px', 
+            fontFamily: '"Courier New", Courier, monospace', 
+            fontStyle: 'bold',
+            stroke: '#ffffff',    // 外圈描边颜色：白色
+            strokeThickness: 12   // 厚度必须大于顶层描边，多出来的部分就是外圈
         }).setOrigin(0.5);
-        this.feedbackText.setDepth(20);
+
+        // 2. 顶层文本：负责【内圈黑色】描边 和 【核心颜色】
+        this.feedbackTextTop = this.add.text(0, 0, '', {
+            fontSize: '32px', 
+            fontFamily: '"Courier New", Courier, monospace', 
+            fontStyle: 'bold',
+            color: '#ffffff',     // 核心颜色初始值
+            stroke: '#000000',    // 内圈描边颜色：黑色
+            strokeThickness: 6    // 适中的厚度
+        }).setOrigin(0.5);
+
+        // 3. 将两个文本放入一个容器中，统一管理坐标 (400, 150)
+        // 注意数组顺序：先放 bottom，再放 top
+        this.feedbackContainer = this.add.container(400, 150, [
+            this.feedbackTextBottom, 
+            this.feedbackTextTop
+        ]);
+
+        // 默认隐藏，等打出判定时再显示
+        this.feedbackContainer.setVisible(false);
 
         // --- 输入绑定 ---
         // 使用 Phaser 的按键检测，在 update 中处理
@@ -183,6 +232,35 @@ export class GameScene extends Phaser.Scene {
         this.pauseText.setVisible(false);
     }
 
+    private initSparksEmitter() {
+        this.sparksEmitter = this.add.particles(0, 0, 'spark', {
+            emitting: false,
+            // 【爆发力】提高初速度，范围拉大，展现出金属被猛烈砸击的张力
+            speed: { min: 400, max: 800 }, 
+            
+            // 【方向】假设液压机是从上往下砸，火花应该主要向水平两侧和斜上方飞溅
+            // 如果是全向爆炸，用 0-360；如果是向上半圆，用 180-360
+            angle: { min: 180, max: 360 }, 
+            
+            gravityY: 1500, // 更强的重力，让火花迅速落地
+            
+            // 【形变】出生时稍微放大，然后迅速缩减到 0
+            scale: { start: 1.5, end: 0 }, 
+            
+            // 【材质感】加入透明度渐变，模拟火花迅速冷却熄灭
+            alpha: { start: 1, end: 0 },
+            
+            lifespan: { min: 150, max: 400 },
+            
+            // 【色彩】让粒子在生命周期内从黄变红，最后变暗
+            tint: [ 0xffffff, 0xffcc00, 0xff3300 ], 
+            
+            // 如果你的游戏背景是浅色，注释掉下面这行；如果是深色背景，务必保留，它会让火花极其明亮！
+            blendMode: 'ADD', 
+        });
+
+        this.sparksEmitter.setDepth(100); 
+    }
     private handlePressSpace() {
         // 如果已经按住按键，不重复触发判定
         if (this.isSpacePressed) {
@@ -223,16 +301,53 @@ export class GameScene extends Phaser.Scene {
         this.pressBtn.setVisible(false);
         this.releaseBtn.setVisible(true);
     }
-    
+
+    /**
+     * @param pitchMultiplier 音高调节
+     * @param volume 音量控制 (0.0 到 1.0)，默认调小到 0.4
+     */
+    public playMetalHit(audioCtx: AudioContext, startTime: number, pitchMultiplier: number = 1, volume: number = 0.2) {
+        const gainNode = audioCtx.createGain();
+        gainNode.connect(audioCtx.destination);
+
+        // 【修改点 1】不再固定使用 1.0，而是使用传入的 volume 参数
+        gainNode.gain.setValueAtTime(volume, startTime); 
+        
+        // 【修改点 2】指数衰减的终点保持为一个极小值。
+        // 注意：如果是 0.4 的音量，衰减到 0.001 听起来可能会比 1.0 衰减得“更快”，你可以适当调整衰减时间
+        gainNode.gain.exponentialRampToValueAtTime(0.001, startTime + 0.15);
+
+        const baseFreq = 600 * pitchMultiplier;
+        const metallicFrequencies = [
+            baseFreq, 
+            baseFreq * 1.618, 
+            baseFreq * 2.718  
+        ];
+
+        metallicFrequencies.forEach(freq => {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'square'; 
+            osc.frequency.setValueAtTime(freq, startTime);
+            osc.connect(gainNode);
+            
+            osc.start(startTime);
+            osc.stop(startTime + 0.15); 
+        });
+    }
+
     private handleHit() {
         const { result, note } = this.conductor.judgeHit();
+        const SCALE=5;
 
         // 根据结果执行不同的反馈
         switch (result) {
             case 'PERFECT':
                 this.stats.perfect++;
-                this.showFeedback('PERFECT!', 0x00ff00);
-                this.playSynthSound(880, 'sine', 0.1);
+                this.showFeedback('PERFECT!', 0xf9d263);
+                // this.playSynthSound(880, 'sine', 0.1);
+                this.playMetalHit(this.audioCtx, this.audioCtx.currentTime, 1.5);
+                this.cameras.main.shake(50, 0.002);
+                this.sparksEmitter.emitParticleAt(70 * SCALE, 64 * SCALE, 40);
                 if (note) {
                     this.judgeMetalBlock(note.id, 'PERFECT');
                 }
@@ -241,8 +356,9 @@ export class GameScene extends Phaser.Scene {
                 
             case 'BAD_FAST':
                 this.stats.bad++;
-                this.showFeedback('BAD (FAST)', 0xffa500);
+                this.showFeedback('BAD (FAST)', 0xff9c43);
                 this.playSynthSound(220, 'sawtooth', 0.1);
+                this.sparksEmitter.emitParticleAt(70 * SCALE, 64 * SCALE, 10);
                 if (note) {
                     this.judgeMetalBlock(note.id, 'BAD_FAST');
                 }
@@ -251,8 +367,10 @@ export class GameScene extends Phaser.Scene {
 
             case 'BAD_LATE':
                 this.stats.bad++;
-                this.showFeedback('BAD (LATE)', 0xffa500);
+                this.showFeedback('BAD (LATE)', 0xff9c43);
                 this.playSynthSound(220, 'sawtooth', 0.1);
+                this.sparksEmitter.emitParticleAt(70 * SCALE, 64 * SCALE, 10);
+
                 if (note) {
                     this.judgeMetalBlock(note.id, 'BAD_LATE');
                 }
@@ -304,9 +422,9 @@ export class GameScene extends Phaser.Scene {
         const autoStatus = this.conductor.update();
         if (autoStatus && autoStatus.result === 'MISS') {
             this.stats.miss++;
-            this.showFeedback('MISS', 0xff0000);
+            this.showFeedback('MISS', 0xb1b1b1);
             this.combo = 0;
-            this.cameras.main.shake(100, 0.005);
+            // this.cameras.main.shake(100, 0.005);
             if (autoStatus.note) {
                 this.judgeMetalBlock(autoStatus.note.id, 'MISS');
             }
@@ -370,8 +488,25 @@ export class GameScene extends Phaser.Scene {
     }
 
     private showFeedback(text: string, color: number) {
-        this.feedbackText.setText(text);
-        this.feedbackText.setColor(`#${color.toString(16).padStart(6, '0')}`);
+        // 确保容器可见
+        this.feedbackContainer.setVisible(true);
+
+        // 同步更新两层文本的字符串
+        this.feedbackTextBottom.setText(text);
+        this.feedbackTextTop.setText(text);
+
+        // 只修改顶层文字的核心颜色
+        this.feedbackTextTop.setColor(`#${color.toString(16).padStart(6, '0')}`);
+
+        // 【Juice 增强】既然放进容器了，顺便加个超棒的“弹性弹出”动画吧！
+        this.feedbackContainer.setScale(1.5);
+        this.tweens.killTweensOf(this.feedbackContainer); // 打断上次还没播完的动画
+        this.tweens.add({
+            targets: this.feedbackContainer,
+            scale: 1,
+            duration: 250,
+            ease: 'Back.easeOut', // 带有回弹效果的缓动曲线，极具机械打击感
+        });
     }
 
     // 纯代码音效合成器
@@ -476,7 +611,7 @@ private start8BitBGM(notesData: NoteData[]) {
             osc.frequency.setValueAtTime(300, time);
             osc.frequency.exponentialRampToValueAtTime(80, time + 0.1); 
             
-            gain.gain.setValueAtTime(0.35, time); // 音量适中，不抢戏
+            gain.gain.setValueAtTime(1, time); // 音量适中，不抢戏
             gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
             
             osc.connect(gain); gain.connect(audioCtx.destination);
@@ -542,7 +677,6 @@ private start8BitBGM(notesData: NoteData[]) {
         
         this.conductor.start();
         this.start8BitBGM(level1.notes);
-        this.feedbackText.setText('SYSTEM ONLINE');
     }
 
     private pauseGame() {

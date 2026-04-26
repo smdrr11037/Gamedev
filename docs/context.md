@@ -40,7 +40,7 @@ The game is highly decoupled into three main layers:
 
 ## 5. Current State & Next Steps
 - The MVP is functioning. The `Conductor` is properly scheduling beats, the judgment queue is working (including the "empty swing" logic), and basic procedural audio is implemented.
-- **Current Focus**: UI Refinement.
+- **Current Focus**: UI Refinement, Enhance the sense of impact.
 
 ## 6. AI Instructions
 When providing code, adhere strictly to the existing architecture. Keep functions small. If proposing visual effects, rely on Phaser `Tweens` and basic shapes. Always prioritize execution speed and minimal bundle size.

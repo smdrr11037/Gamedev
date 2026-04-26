@@ -56,17 +56,17 @@ export class SettlementScene extends Phaser.Scene {
 
         this.add.text(centerX, statsY, `PERFECT: ${this.stats.perfect}`, {
             ...pixelFontStyle,
-            color: '#00ff00'
+            color: '#f9d263'
         }).setOrigin(0.5);
 
         this.add.text(centerX, statsY + 32, `BAD: ${this.stats.bad}`, {
             ...pixelFontStyle,
-            color: '#ff8800'
+            color: '#ff9c43'
         }).setOrigin(0.5);
 
         this.add.text(centerX, statsY + 64, `MISS: ${this.stats.miss}`, {
             ...pixelFontStyle,
-            color: '#ff0000'
+            color: '#b1b1b1'
         }).setOrigin(0.5);
 
         // 评价文字 - 根据准度给出
@@ -102,9 +102,9 @@ export class SettlementScene extends Phaser.Scene {
         // 计算准度：perfect占比
         const accuracy = this.stats.perfect / total;
 
-        if (accuracy >= 0.7) {
+        if (accuracy >= 0.9) {
             return { text: 'EXCELLENT', color: '#00ff00' };
-        } else if (accuracy >= 0.4) {
+        } else if (accuracy >= 0.6) {
             return { text: 'AVERAGE', color: '#ff8800' };
         } else {
             return { text: 'NOT GOOD', color: '#ff0000' };
