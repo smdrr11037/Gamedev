@@ -40,7 +40,7 @@ The game is highly decoupled into three main layers:
 
 ## 5. Current State & Next Steps
 - The MVP is functioning. The `Conductor` is properly scheduling beats, the judgment queue is working (including the "empty swing" logic), and basic procedural audio is implemented.
-- **Current Focus**: Replace the default visual assets with pixel-style image assets. Enhancing the visual presentation of the judgment results, implementing a procedural 8-bit Web Audio background music track synchronized with the `Conductor`, and expanding the beatmap patterns (e.g., half-beats, holds) in `level1.ts`.
+- **Current Focus**: UI Refinement.
 
 ## 6. AI Instructions
 When providing code, adhere strictly to the existing architecture. Keep functions small. If proposing visual effects, rely on Phaser `Tweens` and basic shapes. Always prioritize execution speed and minimal bundle size.

@@ -1,7 +1,8 @@
 export interface NoteData {
     id: number;
-    beat: number;      // 该音符在第几拍出现
-    type: 'normal' | 'ghost'; // 可扩展：普通零件、隐形零件等
+    beat: number;
+    type: 'normal' | 'ghost';
+    midi: number; // ✨ 新增：决定这个音符在判定时的音高
 }
 
 export interface LevelData {
@@ -10,4 +11,4 @@ export interface LevelData {
     notes: NoteData[];
 }
 
-export type HitResult = 'PERFECT' | 'BAD_FAST' | 'BAD_LATE' | 'MISS' | 'EMPTY';
+export type HitResult = 'PERFECT' | 'BAD_FAST' | 'BAD_LATE' | 'MISS' | 'EMPTY' | 'ENDED';
